@@ -64,6 +64,7 @@ describe('on-device metrics', () => {
       tracked: 5,
       detected: 2,
       manual: 3,
+      fromStatement: 0,
       detectedEdited: 1,
       renewed: 4,
       renewedUndecided: 1,

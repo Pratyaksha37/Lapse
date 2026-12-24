@@ -240,6 +240,13 @@ export function App() {
             onChange={(e) => importJson(e.currentTarget.files?.[0])}
           />
         </label>
+        <button
+          class="hover:underline"
+          title="Find subscriptions in a bank statement PDF"
+          onClick={() => void browser.tabs.create({ url: browser.runtime.getURL('/statement.html') })}
+        >
+          Scan statement
+        </button>
         <button class="hover:underline" onClick={() => browser.runtime.openOptionsPage()}>
           Settings
         </button>

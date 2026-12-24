@@ -8,6 +8,8 @@ export interface Metrics {
   tracked: number;
   detected: number;
   manual: number;
+  /** Found in a bank statement. */
+  fromStatement: number;
   /** Detected trials whose details the user corrected before saving. */
   detectedEdited: number;
   /** Trials past renewal with no decision made: the failure Lapse exists to prevent. */
@@ -34,6 +36,7 @@ export function computeMetrics(trials: Trial[], now: Date = new Date()): Metrics
     tracked: trials.length,
     detected: 0,
     manual: 0,
+    fromStatement: 0,
     detectedEdited: 0,
     renewedUndecided: 0,
     renewed: 0,
@@ -46,7 +49,8 @@ export function computeMetrics(trials: Trial[], now: Date = new Date()): Metrics
     if (t.source === 'detected') {
       m.detected++;
       if (t.editedFields?.length) m.detectedEdited++;
-    } else m.manual++;
+    } else if (t.source === 'statement') m.fromStatement++;
+    else m.manual++;
 
     const end = renewalEnd(t.renewalDate).getTime();
     if (now.getTime() > end) {

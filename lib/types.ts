@@ -67,7 +67,7 @@ export interface Trial {
   cancelUrl?: string;
   cancelEndsFreePeriod?: boolean;
   nonRevocable?: boolean;
-  source: 'detected' | 'manual';
+  source: 'detected' | 'manual' | 'statement';
   /** Page the trial was detected on, if any. */
   sourceUrl?: string;
   createdAt: string;
