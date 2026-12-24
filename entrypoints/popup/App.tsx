@@ -240,6 +240,11 @@ export function App() {
             onChange={(e) => importJson(e.currentTarget.files?.[0])}
           />
         </label>
+        {trials.length > 0 && (
+          <button class="hover:underline" onClick={() => void browser.tabs.create({ url: browser.runtime.getURL('/recap.html') })}>
+            Year recap
+          </button>
+        )}
         <button
           class="hover:underline"
           title="Find subscriptions in a bank statement PDF"
