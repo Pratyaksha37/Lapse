@@ -18,6 +18,8 @@ export async function handleMessage(msg: Message, tabId?: number): Promise<unkno
     case 'trial:delete':
       await deleteTrial(msg.id);
       return true;
+    case 'trial:decide':
+      return updateTrial(msg.id, { decision: { choice: msg.choice, at: new Date().toISOString() } });
     default:
       return undefined;
   }
