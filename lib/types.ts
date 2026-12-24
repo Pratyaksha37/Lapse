@@ -74,6 +74,8 @@ export interface Trial {
   reminders: { first?: string; final?: string };
   /** User has finished revoking the mandate after cancelling. */
   mandateRevoked?: boolean;
+  /** Detected fields the user corrected before saving (logged to improve rules). */
+  editedFields?: string[];
 }
 
 /** Fields the user can supply when tracking or adding a trial. */
@@ -90,6 +92,7 @@ export type TrialInput = Pick<
   | 'nonRevocable'
   | 'source'
   | 'sourceUrl'
+  | 'editedFields'
 >;
 
 export type UpiAppId = 'gpay' | 'phonepe' | 'paytm' | 'bhim';

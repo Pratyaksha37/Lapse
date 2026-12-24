@@ -52,7 +52,7 @@ describe('plain-words explanation', () => {
 describe('banner never blocks the checkout', () => {
   it('renders in a zero-size fixed host with the explanation, and dismisses', async () => {
     const doc = loadFixture('razorpay-subscription.html', CASES[0]!.url);
-    const host = mountBanner(doc, det('razorpay-subscription.html'));
+    const host = mountBanner(doc, det('razorpay-subscription.html'), async () => ({}));
     const shadow = host.shadowRoot!;
     expect(shadow.textContent).toContain('This sets up AutoPay of up to ₹2,000 a month');
     expect(host.getAttribute('style')).toMatch(/position:fixed/);
@@ -66,7 +66,7 @@ describe('banner never blocks the checkout', () => {
 
   it('is not read back by detection (no self-detection loop)', () => {
     const doc = loadFixture('razorpay-onetime.html', CASES[2]!.url);
-    mountBanner(doc, det('razorpay-subscription.html'));
+    mountBanner(doc, det('razorpay-subscription.html'), async () => ({}));
     expect(detect(doc, CASES[2]!.url, { now: NOW }).level).toBe('low');
   });
 });

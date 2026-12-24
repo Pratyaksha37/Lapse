@@ -25,7 +25,7 @@ li { margin: 2px 0; }
 .btn.ghost:hover { background: #f8fafc; }
 .btn:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
 .note { font-size: 12px; color: #64748b; margin-top: 8px; }
-form { display: grid; gap: 8px; margin-top: 6px; }
+.lapse-form { display: grid; gap: 8px; margin-top: 6px; }
 label { display: grid; gap: 3px; font-size: 12px; color: #475569; font-weight: 500; }
 input, select { font: inherit; font-size: 13px; color: #0f172a; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; width: 100%; }
 input:focus, select:focus { outline: 2px solid #99f6e4; border-color: #0f766e; }
@@ -34,3 +34,7 @@ input:focus, select:focus { outline: 2px solid #99f6e4; border-color: #0f766e; }
 .check input { width: auto; }
 .ok { color: #065f46; font-weight: 600; }
 .err { color: #b91c1c; font-size: 12px; }
+.chips { display: flex; gap: 6px; margin-top: 2px; }
+.chip { all: unset; cursor: pointer; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid #cbd5e1; color: #334155; }
+.chip:hover, .chip:focus-visible { background: #f0fdfa; border-color: #0f766e; }
+.btn[disabled] { opacity: 0.6; cursor: default; }

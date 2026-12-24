@@ -2,7 +2,7 @@ import { detect } from '@/lib/detect';
 import { CONTENT_MATCHES } from '@/lib/detect/adapters';
 import type { Detection } from '@/lib/types';
 import { send } from '@/lib/messages';
-import { mountBanner } from './Banner';
+import { mountBanner, type SaveTrial } from './Banner';
 
 const RANK = { low: 0, medium: 1, high: 2 } as const;
 /** Checkout pages render late (SPAs, iframes); keep watching for this long. */
@@ -55,7 +55,8 @@ let dismissed = false;
 /** Shows the checkout banner for medium and high confidence; low shows nothing. */
 function onDetection(d: Detection, explicit: boolean): void {
   if (d.level === 'low' || (dismissed && !explicit)) return;
-  const host = mountBanner(document, d);
+  const save: SaveTrial = (input) => send({ type: 'trial:add', input });
+  const host = mountBanner(document, d, save);
   new MutationObserver((_, obs) => {
     if (!host.isConnected) {
       dismissed = true;

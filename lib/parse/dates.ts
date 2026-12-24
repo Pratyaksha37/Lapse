@@ -16,7 +16,8 @@ export function fromISODate(iso: string, hour = 0, minute = 0): Date {
 }
 
 export function isISODate(s: unknown): s is string {
-  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(fromISODate(s).getTime());
+  // Round-trip so impossible dates like 2026-13-45 (which JS rolls over) are rejected.
+  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && toISODate(fromISODate(s)) === s;
 }
 
 /**

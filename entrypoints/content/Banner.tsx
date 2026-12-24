@@ -1,12 +1,24 @@
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
-import type { Detection } from '@/lib/types';
+import type { Detection, TrialInput } from '@/lib/types';
 import { explainTerms } from '@/lib/explain';
-import css from './banner.css?inline';
+import { inputFromDetection, type ValidationErrors } from '@/lib/trials';
+import { formatDate, fromISODate, toISODate } from '@/lib/parse/dates';
+import { TrialForm } from '@/components/TrialForm';
+import css from '@/components/lapse.css?inline';
+
+export type SaveTrial = (input: TrialInput) => Promise<{ trial?: { renewalDate: string }; duplicate?: boolean; errors?: ValidationErrors }>;
 
 export interface BannerProps {
   detection: Detection;
   onClose: () => void;
+  onSave: SaveTrial;
+}
+
+function promptDate(renewalDate: string): string {
+  const d = fromISODate(renewalDate);
+  d.setDate(d.getDate() - 3);
+  return formatDate(toISODate(d), true);
 }
 
 const WARN_TITLE = {
@@ -15,14 +27,24 @@ const WARN_TITLE = {
   cancelEndsFree: "Don't cancel early",
 } as const;
 
-export function Banner({ detection, onClose }: BannerProps) {
+export function Banner({ detection, onClose, onSave }: BannerProps) {
   const [open, setOpen] = useState(true);
+  const [mode, setMode] = useState<'view' | 'edit' | 'saved'>('view');
+  const [saved, setSaved] = useState<{ renewalDate: string; duplicate: boolean }>();
   if (!open) return null;
   const close = () => {
     setOpen(false);
     onClose();
   };
   const { headline, lines, warnings } = explainTerms(detection.terms, detection.level);
+  const medium = detection.level === 'medium';
+
+  const save = async (input: TrialInput) => {
+    const res = await onSave(input);
+    if (res.errors) return { errors: res.errors };
+    setSaved({ renewalDate: res.trial?.renewalDate ?? input.renewalDate, duplicate: Boolean(res.duplicate) });
+    setMode('saved');
+  };
   return (
     <div class="wrap" role="complementary" aria-label="Lapse: trial terms">
       <div class="top">
@@ -45,11 +67,32 @@ export function Banner({ detection, onClose }: BannerProps) {
           {w.text}
         </div>
       ))}
-      <div class="actions">
-        <button class="btn ghost" onClick={close}>
-          Got it
-        </button>
-      </div>
+      {mode === 'view' && (
+        <div class="actions">
+          <button class="btn primary" onClick={() => setMode('edit')}>
+            {medium ? 'Track it' : 'Track this trial'}
+          </button>
+          <button class="btn ghost" onClick={close}>
+            {medium ? 'Not a trial' : 'Got it'}
+          </button>
+        </div>
+      )}
+      {mode === 'edit' && (
+        <TrialForm
+          initial={inputFromDetection(detection)}
+          submitLabel="Save"
+          autoFocus
+          onSubmit={save}
+          onCancel={() => setMode('view')}
+        />
+      )}
+      {mode === 'saved' && saved && (
+        <p class="note ok" role="status">
+          {saved.duplicate
+            ? `Already tracked. Renews ${formatDate(saved.renewalDate)}.`
+            : `Saved. Lapse will ask you on ${promptDate(saved.renewalDate)}, 3 days before it renews.`}
+        </p>
+      )}
     </div>
   );
 }
@@ -59,7 +102,7 @@ export function Banner({ detection, onClose }: BannerProps) {
  * cannot change the page. The host is a zero-size element; only the card
  * itself takes clicks, so the payment form stays usable.
  */
-export function mountBanner(doc: Document, detection: Detection): HTMLElement {
+export function mountBanner(doc: Document, detection: Detection, onSave: SaveTrial): HTMLElement {
   doc.querySelector('lapse-banner')?.remove();
   const host = doc.createElement('lapse-banner');
   host.setAttribute('style', 'position:fixed;top:0;right:0;width:0;height:0;z-index:2147483647;');
@@ -69,6 +112,6 @@ export function mountBanner(doc: Document, detection: Detection): HTMLElement {
   const root = doc.createElement('div');
   shadow.append(style, root);
   doc.documentElement.append(host);
-  render(<Banner detection={detection} onClose={() => setTimeout(() => host.remove(), 0)} />, root);
+  render(<Banner detection={detection} onSave={onSave} onClose={() => setTimeout(() => host.remove(), 0)} />, root);
   return host;
 }
