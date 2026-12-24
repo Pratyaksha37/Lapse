@@ -6,6 +6,7 @@ import { daysUntil, formatDate } from '@/lib/parse/dates';
 import { priceText } from '@/lib/explain';
 import { earlyCancelWarning } from '@/lib/reminders';
 import { CancelGuide } from './CancelGuide';
+import { CalendarLinks } from '@/components/CalendarLinks';
 
 export function useTrial(id: string): Trial | null | undefined {
   const [trial, setTrial] = useState<Trial | null | undefined>(undefined);
@@ -65,6 +66,9 @@ export function Guide({ id, action }: { id: string; action?: string }) {
         Renews {formatDate(trial.renewalDate)}
         {days >= 0 ? ` (${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`})` : ''}
         {price ? ` · ${price}` : ''}
+      </p>
+      <p class="-mt-4 mb-6">
+        <CalendarLinks trial={trial} />
       </p>
 
       {view === 'warn' && warning ? (

@@ -1,13 +1,16 @@
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
-import type { Detection, TrialInput } from '@/lib/types';
+import type { Detection, Trial, TrialInput } from '@/lib/types';
 import { explainTerms } from '@/lib/explain';
 import { inputFromDetection, type ValidationErrors } from '@/lib/trials';
 import { formatDate, fromISODate, toISODate } from '@/lib/parse/dates';
 import { TrialForm } from '@/components/TrialForm';
+import { CalendarLinks } from '@/components/CalendarLinks';
 import css from '@/components/lapse.css?inline';
 
-export type SaveTrial = (input: TrialInput) => Promise<{ trial?: { renewalDate: string }; duplicate?: boolean; errors?: ValidationErrors }>;
+export type SaveTrial = (
+  input: TrialInput,
+) => Promise<{ trial?: Pick<Trial, 'renewalDate'> & Partial<Trial>; duplicate?: boolean; errors?: ValidationErrors }>;
 
 export interface BannerProps {
   detection: Detection;
@@ -30,7 +33,7 @@ const WARN_TITLE = {
 export function Banner({ detection, onClose, onSave }: BannerProps) {
   const [open, setOpen] = useState(true);
   const [mode, setMode] = useState<'view' | 'edit' | 'saved'>('view');
-  const [saved, setSaved] = useState<{ renewalDate: string; duplicate: boolean }>();
+  const [saved, setSaved] = useState<{ renewalDate: string; duplicate: boolean; trial?: Trial }>();
   if (!open) return null;
   const close = () => {
     setOpen(false);
@@ -42,7 +45,11 @@ export function Banner({ detection, onClose, onSave }: BannerProps) {
   const save = async (input: TrialInput) => {
     const res = await onSave(input);
     if (res.errors) return { errors: res.errors };
-    setSaved({ renewalDate: res.trial?.renewalDate ?? input.renewalDate, duplicate: Boolean(res.duplicate) });
+    setSaved({
+      renewalDate: res.trial?.renewalDate ?? input.renewalDate,
+      duplicate: Boolean(res.duplicate),
+      trial: res.trial?.id ? (res.trial as Trial) : undefined,
+    });
     setMode('saved');
   };
   return (
@@ -91,6 +98,11 @@ export function Banner({ detection, onClose, onSave }: BannerProps) {
           {saved.duplicate
             ? `Already tracked. Renews ${formatDate(saved.renewalDate)}.`
             : `Saved. Lapse will ask you on ${promptDate(saved.renewalDate)}, 3 days before it renews.`}
+        </p>
+      )}
+      {mode === 'saved' && saved?.trial && (
+        <p class="note">
+          <CalendarLinks trial={saved.trial} label="In case the browser is closed, add it to your calendar:" />
         </p>
       )}
     </div>

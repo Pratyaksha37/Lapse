@@ -4,6 +4,8 @@ import { exportData, getTrials } from '@/lib/storage';
 import { send, type AddResult } from '@/lib/messages';
 import { renewalLabel, sortTrials, type ValidationErrors } from '@/lib/trials';
 import { TrialForm } from '@/components/TrialForm';
+import { CalendarLinks } from '@/components/CalendarLinks';
+import { downloadIcs, reminderEvents } from '@/lib/calendar';
 import { formatDate, toISODate } from '@/lib/parse/dates';
 import { priceText } from '@/lib/explain';
 
@@ -58,7 +60,7 @@ function TrialRow({ t, onEdit }: { t: Trial; onEdit: () => void }) {
           {label.text}
         </span>
       </div>
-      <div class="mt-1 flex gap-3 text-xs">
+      <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
         {!t.decision && (
           <button class="text-teal-700 hover:underline" onClick={() => openGuide(t.id)}>
             Decide
@@ -73,6 +75,9 @@ function TrialRow({ t, onEdit }: { t: Trial; onEdit: () => void }) {
         >
           Remove
         </button>
+      </div>
+      <div class="mt-1">
+        <CalendarLinks trial={t} />
       </div>
     </li>
   );
@@ -202,6 +207,11 @@ export function App() {
         <button class="font-medium text-teal-700 hover:underline" onClick={checkPage}>
           Check this page
         </button>
+        {trials.some((t) => !t.decision && reminderEvents(t).length) && (
+          <button class="hover:underline" onClick={() => downloadIcs(trials)} title="All upcoming reminders as one calendar file">
+            Calendar (.ics)
+          </button>
+        )}
         <button class="hover:underline" onClick={exportJson}>
           Export
         </button>
