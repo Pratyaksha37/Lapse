@@ -13,7 +13,7 @@ export const test = base.extend<{ context: BrowserContext; extensionId: string }
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
       headless: true,
-      timezoneId: 'Asia/Kolkata',
+      timezoneId: process.env.TZ ?? 'Asia/Kolkata',
       args: [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`],
     });
     // Serve saved checkout pages at their real provider URLs so the
