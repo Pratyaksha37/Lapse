@@ -2,6 +2,7 @@
 // trials; the popup and guide page read directly and write via messages.
 import type { Settings, Trial, TrialInput } from './types';
 import { createTrial, isSameTrial } from './trials';
+import { recordVisit } from './usage';
 
 const TRIALS = 'trials';
 const SETTINGS = 'settings';
@@ -94,5 +95,22 @@ export function deleteAll(): Promise<void> {
   return locked(async () => {
     await browser.storage.local.clear();
     await browser.storage.session.clear();
+  });
+}
+
+/** Records today's visit to `host` on every trial counting that domain. */
+export function recordUsage(host: string, now = new Date()): Promise<number> {
+  return locked(async () => {
+    const trials = await getTrials();
+    let changed = 0;
+    for (const t of trials) {
+      const days = recordVisit(t, host, now);
+      if (days) {
+        t.usageDays = days;
+        changed++;
+      }
+    }
+    if (changed) await setTrials(trials);
+    return changed;
   });
 }

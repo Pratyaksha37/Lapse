@@ -18,9 +18,9 @@ export const test = base.extend<{ context: BrowserContext; extensionId: string }
     });
     // Serve saved checkout pages at their real provider URLs so the
     // content script's narrow host matches apply exactly as in production.
-    await context.route(/^https:\/\/(checkout\.razorpay\.com|checkout\.stripe\.com|payments\.cashfree\.com|mercury\.phonepe\.com|play\.google\.com|padhoplus\.example\.in|blog\.example\.com)\//, (route) => {
+    await context.route(/^https:\/\/(checkout\.razorpay\.com|checkout\.stripe\.com|payments\.cashfree\.com|mercury\.phonepe\.com|play\.google\.com|padhoplus\.example\.in|blog\.example\.com|([a-z]+\.)?usage\.example|other\.example)\//, (route) => {
       const file = fixtureFor(route.request().url());
-      if (!file) return route.fulfill({ status: 404, body: 'not found' });
+      if (!file) return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Page</title><p>Hello</p>' });
       return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: readFileSync(join(FIXTURES, file), 'utf8') });
     });
     await use(context);

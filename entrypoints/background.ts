@@ -1,6 +1,8 @@
 import type { Message } from '@/lib/messages';
 import { handleMessage } from '@/lib/handlers';
 import { getTrial, getTrials, updateTrial } from '@/lib/storage';
+import { domainsToCount, originsFor } from '@/lib/usage';
+import { CONTENT_MATCHES } from '@/lib/detect/adapters';
 import {
   isLapseAlarm,
   nextReminder,
@@ -13,7 +15,7 @@ import {
 
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener((msg: Message, sender) =>
-    handleMessage(msg, sender.tab?.id).then(async (res) => {
+    handleMessage(msg, sender.tab?.id, sender.url).then(async (res) => {
       if (msg.type === 'trial:decide' || msg.type === 'trial:delete') await clearPrompt(msg.id);
       if (msg.type === 'data:deleteAll') {
         for (const id of Object.keys(await browser.notifications.getAll())) {
@@ -51,10 +53,43 @@ export default defineBackground(() => {
 
 let syncing: Promise<void> = Promise.resolve();
 
-/** Serialised so overlapping storage events cannot create duplicate alarms. */
+/** Serialised so overlapping storage events cannot create duplicate alarms or scripts. */
 function syncAlarms(): Promise<void> {
-  syncing = syncing.then(doSync, doSync);
+  const run = () => doSync().then(syncUsage);
+  syncing = syncing.then(run, run);
   return syncing;
+}
+
+const USAGE_SCRIPT = 'lapse-usage';
+
+/**
+ * Runs the visit counter only on domains the user chose to count and
+ * granted access to, and gives access back once a domain is no longer counted
+ * (trial removed, counting stopped, or the trial has renewed).
+ */
+async function syncUsage(): Promise<void> {
+  const granted: string[] = [];
+  for (const d of domainsToCount(await getTrials(), new Date())) {
+    if (await browser.permissions.contains({ origins: originsFor(d) })) granted.push(d);
+  }
+  const matches = granted.flatMap(originsFor);
+  const existing = await browser.scripting.getRegisteredContentScripts({ ids: [USAGE_SCRIPT] });
+  if (!matches.length) {
+    if (existing.length) await browser.scripting.unregisterContentScripts({ ids: [USAGE_SCRIPT] });
+  } else if (existing.length) {
+    await browser.scripting.updateContentScripts([{ id: USAGE_SCRIPT, matches, js: ['usage.js'] }]);
+  } else {
+    await browser.scripting.registerContentScripts([
+      { id: USAGE_SCRIPT, matches, js: ['usage.js'], runAt: 'document_idle', persistAcrossSessions: true },
+    ]);
+  }
+  const keep = new Set([...CONTENT_MATCHES, ...matches]);
+  const { origins = [] } = await browser.permissions.getAll();
+  for (const origin of origins) {
+    if (keep.has(origin)) continue;
+    // Required permissions cannot be removed; only optional grants go.
+    await browser.permissions.remove({ origins: [origin] }).catch(() => false);
+  }
 }
 
 async function doSync(): Promise<void> {

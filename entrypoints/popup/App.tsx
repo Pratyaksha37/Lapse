@@ -8,6 +8,7 @@ import { CalendarLinks } from '@/components/CalendarLinks';
 import { downloadIcs, reminderEvents } from '@/lib/calendar';
 import { formatDate, toISODate } from '@/lib/parse/dates';
 import { priceText } from '@/lib/explain';
+import { usageLine } from '@/lib/usage';
 
 export function useTrials(): Trial[] {
   const [trials, setTrials] = useState<Trial[]>([]);
@@ -54,6 +55,7 @@ function TrialRow({ t, onEdit }: { t: Trial; onEdit: () => void }) {
             {formatDate(t.renewalDate)}
             {t.price ? ` · ${priceText(t.price, t.frequency)}` : ''}
           </span>
+          {t.usageTracking && <span class="block text-xs text-slate-500">{usageLine(t)}</span>}
           {status && <span class="mt-0.5 block text-xs font-medium text-teal-700">{status}</span>}
         </button>
         <span class={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${TONE[label.tone]}`} data-days={label.days}>

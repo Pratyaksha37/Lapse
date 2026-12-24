@@ -60,6 +60,7 @@ export function inputFromDetection(d: Detection): Partial<TrialInput> {
     mandateMax: t.mandateMax,
     mandateValidUntil: t.mandateValidUntil,
     cancelUrl: guessCancelUrl(t.serviceName, d.provider),
+    serviceDomain: known?.domain,
     cancelEndsFreePeriod: t.cancelEndsFreePeriod ?? known?.cancelEndsFreePeriod,
     nonRevocable: t.nonRevocable,
     source: 'detected',

@@ -9,6 +9,7 @@
 import type { Trial } from './types';
 import { daysUntil, formatDate, fromISODate, toISODate } from './parse/dates';
 import { priceText } from './explain';
+import { usageLine } from './usage';
 
 export const PROMPT_HOUR = 19;
 export const FIRST_DAYS_BEFORE = 3;
@@ -102,7 +103,9 @@ function renewsIn(days: number): string {
 export function promptText(t: Trial, now: Date, missed = false): { title: string; message: string; context: string } {
   const ends = formatDate(t.renewalDate, true);
   const title = `Your ${t.serviceName} trial ends ${ends}`;
-  const message = t.price ? `Keep it for ${priceText(t.price, t.frequency)}?` : 'Keep it, or cancel before it renews?';
+  const ask = t.price ? `Keep it for ${priceText(t.price, t.frequency)}?` : 'Keep it, or cancel before it renews?';
+  const usage = usageLine(t);
+  const message = usage ? `${usage} ${ask}` : ask;
   const when = renewsIn(daysUntil(t.renewalDate, now));
   return { title, message, context: missed ? `Missed reminder · ${when.toLowerCase()}` : when };
 }

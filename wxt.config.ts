@@ -12,6 +12,11 @@ export default defineConfig({
     // `scripting` is required alongside `activeTab` to run "Check this page".
     permissions: ['storage', 'alarms', 'notifications', 'activeTab', 'scripting'],
     action: { default_title: 'Lapse' },
+    // Asked for one domain at a time, only when the user chooses to
+    // count visits to a tracked service's own site.
+    optional_host_permissions: ['https://*/*'],
+    // E2E builds pre-grant a test domain so the permission prompt is skipped.
+    ...(process.env.LAPSE_E2E ? { host_permissions: ['https://usage.example/*', 'https://*.usage.example/*'] } : {}),
   },
   vite: () => ({
     plugins: [preact(), tailwindcss()],

@@ -76,6 +76,12 @@ export interface Trial {
   mandateRevoked?: boolean;
   /** Detected fields the user corrected before saving (logged to improve rules). */
   editedFields?: string[];
+  /** The service's own site, e.g. "chatgpt.com", used for usage counts. */
+  serviceDomain?: string;
+  /** The user opted in to counting visits to `serviceDomain` on this device. */
+  usageTracking?: boolean;
+  /** Local dates (YYYY-MM-DD) the service's site was visited during the trial. Dates only, no URLs. */
+  usageDays?: string[];
 }
 
 /** Fields the user can supply when tracking or adding a trial. */
@@ -93,6 +99,7 @@ export type TrialInput = Pick<
   | 'source'
   | 'sourceUrl'
   | 'editedFields'
+  | 'serviceDomain'
 >;
 
 export type UpiAppId = 'gpay' | 'phonepe' | 'paytm' | 'bhim';

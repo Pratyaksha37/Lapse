@@ -7,6 +7,8 @@ import { priceText } from '@/lib/explain';
 import { earlyCancelWarning } from '@/lib/reminders';
 import { CancelGuide } from './CancelGuide';
 import { CalendarLinks } from '@/components/CalendarLinks';
+import { UsageSection } from './UsageSection';
+import { usageLine } from '@/lib/usage';
 
 export function useTrial(id: string): Trial | null | undefined {
   const [trial, setTrial] = useState<Trial | null | undefined>(undefined);
@@ -70,6 +72,7 @@ export function Guide({ id, action }: { id: string; action?: string }) {
       <p class="-mt-4 mb-6">
         <CalendarLinks trial={trial} />
       </p>
+      <UsageSection trial={trial} />
 
       {view === 'warn' && warning ? (
         <section class="rounded-lg border border-amber-300 bg-amber-50 p-5 text-amber-950" aria-label="Don't cancel yet">
@@ -105,6 +108,7 @@ export function Guide({ id, action }: { id: string; action?: string }) {
         </section>
       ) : view === 'decide' && !trial.decision ? (
         <section class="rounded-lg border border-slate-200 bg-white p-5">
+          {usageLine(trial) && <p class="mb-1 text-slate-600" data-testid="usage-line">{usageLine(trial)}</p>}
           <h2 class="mb-3 text-lg font-semibold">{price ? `Keep it for ${price}?` : 'Keep it?'}</h2>
           <div class="actions">
             <button class="btn primary" onClick={keep}>

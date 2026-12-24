@@ -8,6 +8,9 @@ export type Message =
   | { type: 'trial:delete'; id: string }
   | { type: 'trial:decide'; id: string; choice: 'keep' | 'cancel' }
   | { type: 'trial:mandateRevoked'; id: string }
+  | { type: 'usage:visit' }
+  | { type: 'usage:enable'; id: string; domain: string }
+  | { type: 'usage:disable'; id: string }
   | { type: 'trials:import'; trials: unknown }
   | { type: 'data:deleteAll' }
   | { type: 'page:check' };
