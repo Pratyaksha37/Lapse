@@ -87,6 +87,8 @@ export interface Trial {
   usageDays?: string[];
   /** Marked by the user after renewal: kept, cancelled, or charged by mistake. */
   outcome?: { kind: Outcome; at: string };
+  /** The user's rating of how hard cancelling was. */
+  cancelFeedback?: CancelFeedback;
 }
 
 /** Fields the user can supply when tracking or adding a trial. */
@@ -111,4 +113,15 @@ export type UpiAppId = 'gpay' | 'phonepe' | 'paytm' | 'bhim';
 
 export interface Settings {
   upiApp?: UpiAppId;
+  /** Opted in to sharing anonymous cancel reports with the shared cancel map. */
+  shareCancelMap?: boolean;
+}
+
+export type Difficulty = 'easy' | 'ok' | 'hard';
+
+/** How cancelling went, as the user rated it. Kept on the trial. */
+export interface CancelFeedback {
+  difficulty: Difficulty;
+  steps?: string;
+  at: string;
 }

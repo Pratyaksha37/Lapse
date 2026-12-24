@@ -4,6 +4,7 @@ import { CARD_MANDATE, NON_REVOCABLE, SEARCH_FALLBACK, UPI_APPS, upiGuide } from
 import { getSettings, setSettings } from '@/lib/storage';
 import { send } from '@/lib/messages';
 import { formatMoney } from '@/lib/parse/money';
+import { CancelFeedbackForm } from './CancelFeedbackForm';
 
 /** Cancel guide: the service's cancel page, then the mandate-revoke steps. */
 export function CancelGuide({ trial }: { trial: Trial }) {
@@ -101,6 +102,11 @@ export function CancelGuide({ trial }: { trial: Trial }) {
           )}
         </li>
       </ol>
+      {(cancelledService || trial.mandateRevoked || trial.outcome?.kind === 'cancelled' || trial.cancelFeedback) && (
+        <div class="mt-6 border-t border-slate-100 pt-4">
+          <CancelFeedbackForm trial={trial} />
+        </div>
+      )}
     </section>
   );
 }

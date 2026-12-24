@@ -240,6 +240,9 @@ export function App() {
             onChange={(e) => importJson(e.currentTarget.files?.[0])}
           />
         </label>
+        <button class="hover:underline" onClick={() => browser.runtime.openOptionsPage()}>
+          Settings
+        </button>
         <button class="text-red-700 hover:underline" onClick={deleteAll}>
           Delete all
         </button>

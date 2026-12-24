@@ -1,6 +1,7 @@
 // chrome.storage.local wrapper. The service worker is the only writer for
 // trials; the popup and guide page read directly and write via messages.
 import type { Settings, Trial, TrialInput } from './types';
+import type { CancelReport } from './cancelMap';
 import { createTrial, isSameTrial } from './trials';
 import { recordVisit } from './usage';
 import { computeMetrics, type Metrics } from './metrics';
@@ -129,4 +130,15 @@ export function recordUsage(host: string, now = new Date()): Promise<number> {
     if (changed) await setTrials(trials);
     return changed;
   });
+}
+
+const OUTBOX = 'cancelMapOutbox';
+
+/** Opted-in cancel reports waiting on the device. */
+export async function getOutbox(): Promise<CancelReport[]> {
+  return ((await browser.storage.local.get(OUTBOX))[OUTBOX] as CancelReport[] | undefined) ?? [];
+}
+
+export function setOutbox(reports: CancelReport[]): Promise<void> {
+  return locked(() => browser.storage.local.set({ [OUTBOX]: reports }));
 }
