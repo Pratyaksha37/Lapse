@@ -1,5 +1,5 @@
 // Pure trial logic: validation, creation, deduplication, sorting.
-import type { Detection, Trial, TrialInput } from './types';
+import type { Detection, Outcome, Trial, TrialInput } from './types';
 import { daysUntil, isISODate } from './parse/dates';
 import { findService, guessCancelUrl } from './services';
 
@@ -68,11 +68,12 @@ export function inputFromDetection(d: Detection): Partial<TrialInput> {
   };
 }
 
-/** Trials by next renewal, soonest first; decided trials after undecided ones. */
+/** Trials by next renewal, soonest first; decided after undecided, finished (outcome marked) last. */
 export function sortTrials(trials: Trial[]): Trial[] {
+  const rank = (t: Trial) => (t.outcome ? 2 : t.decision ? 1 : 0);
   return [...trials].sort((a, b) => {
-    const da = a.decision ? 1 : 0;
-    const db = b.decision ? 1 : 0;
+    const da = rank(a);
+    const db = rank(b);
     if (da !== db) return da - db;
     return a.renewalDate.localeCompare(b.renewalDate) || a.serviceName.localeCompare(b.serviceName);
   });
@@ -101,4 +102,14 @@ export function parseImport(data: unknown): Trial[] {
     (t): t is Trial =>
       !!t && typeof t === 'object' && typeof t.serviceName === 'string' && t.serviceName.trim() !== '' && isISODate(t.renewalDate),
   ).map((t) => ({ ...t, id: typeof t.id === 'string' ? t.id : newId(), reminders: t.reminders ?? {} }));
+}
+
+/** After the renewal day, ask what happened until the user marks it. */
+export function needsOutcome(t: Trial, now: Date = new Date()): boolean {
+  return !t.outcome && daysUntil(t.renewalDate, now) < 0;
+}
+
+/** The outcome the decision suggests, to pre-select. */
+export function suggestedOutcome(t: Trial): Outcome | undefined {
+  return t.decision?.choice === 'keep' ? 'kept' : t.decision?.choice === 'cancel' ? 'cancelled' : undefined;
 }

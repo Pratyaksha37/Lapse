@@ -8,6 +8,7 @@ import { earlyCancelWarning } from '@/lib/reminders';
 import { CancelGuide } from './CancelGuide';
 import { CalendarLinks } from '@/components/CalendarLinks';
 import { UsageSection } from './UsageSection';
+import { OutcomePicker } from '@/components/OutcomePicker';
 import { usageLine } from '@/lib/usage';
 
 export function useTrial(id: string): Trial | null | undefined {
@@ -73,6 +74,17 @@ export function Guide({ id, action }: { id: string; action?: string }) {
         <CalendarLinks trial={trial} />
       </p>
       <UsageSection trial={trial} />
+      {(days < 0 || trial.outcome) && (
+        <section class="mb-6 rounded-lg border border-slate-200 bg-white p-4" aria-label="Outcome">
+          <OutcomePicker trial={trial} prompt={days < 0 ? `It renewed on ${formatDate(trial.renewalDate)}. What happened?` : 'What happened?'} />
+          {trial.outcome?.kind === 'mistake' && (
+            <p class="mt-3 text-sm text-slate-700" data-testid="mistake-help">
+              Sorry this slipped through. Cancel and revoke the mandate below so it does not happen again. You can also ask{' '}
+              {trial.serviceName} for a refund.
+            </p>
+          )}
+        </section>
+      )}
 
       {view === 'warn' && warning ? (
         <section class="rounded-lg border border-amber-300 bg-amber-50 p-5 text-amber-950" aria-label="Don't cancel yet">
@@ -98,6 +110,8 @@ export function Guide({ id, action }: { id: string; action?: string }) {
         <section role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
           OK. Lapse will ask you on {formatDate(warning.remindOn)}. Enjoy the free period until then.
         </section>
+      ) : trial.outcome?.kind === 'mistake' ? (
+        <CancelGuide trial={trial} />
       ) : trial.decision?.choice === 'keep' && view === 'decide' ? (
         <section role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
           Kept. It renews on purpose on {formatDate(trial.renewalDate)}
@@ -106,7 +120,7 @@ export function Guide({ id, action }: { id: string; action?: string }) {
             Changed your mind?
           </button>
         </section>
-      ) : view === 'decide' && !trial.decision ? (
+      ) : view === 'decide' && !trial.decision && days >= 0 ? (
         <section class="rounded-lg border border-slate-200 bg-white p-5">
           {usageLine(trial) && <p class="mb-1 text-slate-600" data-testid="usage-line">{usageLine(trial)}</p>}
           <h2 class="mb-3 text-lg font-semibold">{price ? `Keep it for ${price}?` : 'Keep it?'}</h2>
@@ -119,7 +133,7 @@ export function Guide({ id, action }: { id: string; action?: string }) {
             </button>
           </div>
         </section>
-      ) : (
+      ) : days < 0 && (!trial.outcome || trial.outcome.kind === 'kept') ? null : (
         <CancelGuide trial={trial} />
       )}
     </main>

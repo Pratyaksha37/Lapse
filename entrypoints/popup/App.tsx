@@ -2,7 +2,9 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Detection, Trial, TrialInput } from '@/lib/types';
 import { exportData, getTrials } from '@/lib/storage';
 import { send, type AddResult } from '@/lib/messages';
-import { renewalLabel, sortTrials, type ValidationErrors } from '@/lib/trials';
+import { needsOutcome, renewalLabel, sortTrials, type ValidationErrors } from '@/lib/trials';
+import { OutcomePicker, OUTCOME_LABEL } from '@/components/OutcomePicker';
+import { computeMetrics, metricsSummary } from '@/lib/metrics';
 import { TrialForm } from '@/components/TrialForm';
 import { CalendarLinks } from '@/components/CalendarLinks';
 import { downloadIcs, reminderEvents } from '@/lib/calendar';
@@ -38,8 +40,9 @@ function openGuide(id: string, action?: 'cancel') {
 
 function TrialRow({ t, onEdit }: { t: Trial; onEdit: () => void }) {
   const label = renewalLabel(t.renewalDate);
-  const status =
-    t.decision?.choice === 'keep'
+  const status = t.outcome
+    ? OUTCOME_LABEL[t.outcome.kind]
+    : t.decision?.choice === 'keep'
       ? 'Kept'
       : t.decision?.choice === 'cancel'
         ? t.mandateMax && !t.mandateRevoked && !t.nonRevocable
@@ -63,7 +66,7 @@ function TrialRow({ t, onEdit }: { t: Trial; onEdit: () => void }) {
         </span>
       </div>
       <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-        {!t.decision && (
+        {!t.decision && !t.outcome && label.days >= 0 && (
           <button class="text-teal-700 hover:underline" onClick={() => openGuide(t.id)}>
             Decide
           </button>
@@ -81,6 +84,16 @@ function TrialRow({ t, onEdit }: { t: Trial; onEdit: () => void }) {
       <div class="mt-1">
         <CalendarLinks trial={t} />
       </div>
+      {needsOutcome(t) && (
+        <div class="mt-1.5">
+          <OutcomePicker trial={t} prompt="Renewed. What happened?" />
+        </div>
+      )}
+      {t.outcome?.kind === 'mistake' && (
+        <button class="mt-1 text-xs font-medium text-teal-700 hover:underline" onClick={() => openGuide(t.id, 'cancel')}>
+          Cancel and revoke the mandate now
+        </button>
+      )}
     </li>
   );
 }
@@ -231,6 +244,11 @@ export function App() {
           Delete all
         </button>
         <span class="ml-auto text-slate-400">Stored on this device only</span>
+        {trials.some((t) => t.outcome) && (
+          <span class="w-full text-slate-500" data-testid="metrics">
+            {metricsSummary(computeMetrics(trials))}
+          </span>
+        )}
       </footer>
     </main>
   );

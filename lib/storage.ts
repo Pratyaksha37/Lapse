@@ -3,6 +3,7 @@
 import type { Settings, Trial, TrialInput } from './types';
 import { createTrial, isSameTrial } from './trials';
 import { recordVisit } from './usage';
+import { computeMetrics, type Metrics } from './metrics';
 
 const TRIALS = 'trials';
 const SETTINGS = 'settings';
@@ -87,8 +88,23 @@ export function importTrials(incoming: Trial[]): Promise<{ added: number; skippe
 }
 
 /** Everything Lapse stores, for "Export my data". */
-export async function exportData(): Promise<{ app: 'lapse'; version: 1; exportedAt: string; trials: Trial[]; settings: Settings }> {
-  return { app: 'lapse', version: 1, exportedAt: new Date().toISOString(), trials: await getTrials(), settings: await getSettings() };
+export async function exportData(): Promise<{
+  app: 'lapse';
+  version: 1;
+  exportedAt: string;
+  trials: Trial[];
+  settings: Settings;
+  metrics: Metrics;
+}> {
+  const trials = await getTrials();
+  return {
+    app: 'lapse',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    trials,
+    settings: await getSettings(),
+    metrics: computeMetrics(trials),
+  };
 }
 
 export function deleteAll(): Promise<void> {

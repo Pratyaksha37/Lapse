@@ -52,6 +52,9 @@ export interface Detection {
 
 export type Decision = 'keep' | 'cancel';
 
+/** What actually happened at renewal. */
+export type Outcome = 'kept' | 'cancelled' | 'mistake';
+
 export interface Trial {
   id: string;
   serviceName: string;
@@ -82,6 +85,8 @@ export interface Trial {
   usageTracking?: boolean;
   /** Local dates (YYYY-MM-DD) the service's site was visited during the trial. Dates only, no URLs. */
   usageDays?: string[];
+  /** Marked by the user after renewal: kept, cancelled, or charged by mistake. */
+  outcome?: { kind: Outcome; at: string };
 }
 
 /** Fields the user can supply when tracking or adding a trial. */

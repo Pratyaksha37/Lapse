@@ -1,5 +1,5 @@
 // Typed messages between the content script, service worker, popup and guide page.
-import type { Detection, Trial, TrialInput } from './types';
+import type { Detection, Outcome, Trial, TrialInput } from './types';
 
 export type Message =
   | { type: 'detection'; detection: Detection }
@@ -8,6 +8,7 @@ export type Message =
   | { type: 'trial:delete'; id: string }
   | { type: 'trial:decide'; id: string; choice: 'keep' | 'cancel' }
   | { type: 'trial:mandateRevoked'; id: string }
+  | { type: 'trial:outcome'; id: string; kind: Outcome }
   | { type: 'usage:visit' }
   | { type: 'usage:enable'; id: string; domain: string }
   | { type: 'usage:disable'; id: string }

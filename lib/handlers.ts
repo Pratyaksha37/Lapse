@@ -46,6 +46,8 @@ export async function handleMessage(msg: Message, tabId?: number, senderUrl?: st
     case 'trial:delete':
       await deleteTrial(msg.id);
       return true;
+    case 'trial:outcome':
+      return updateTrial(msg.id, { outcome: { kind: msg.kind, at: new Date().toISOString() } });
     case 'trial:mandateRevoked':
       return updateTrial(msg.id, { mandateRevoked: true });
     case 'trial:decide':
