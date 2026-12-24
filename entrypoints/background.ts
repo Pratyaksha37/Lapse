@@ -15,6 +15,11 @@ export default defineBackground(() => {
   browser.runtime.onMessage.addListener((msg: Message, sender) =>
     handleMessage(msg, sender.tab?.id).then(async (res) => {
       if (msg.type === 'trial:decide' || msg.type === 'trial:delete') await clearPrompt(msg.id);
+      if (msg.type === 'data:deleteAll') {
+        for (const id of Object.keys(await browser.notifications.getAll())) {
+          if (trialIdFromNotification(id)) await browser.notifications.clear(id);
+        }
+      }
       return res;
     }),
   );

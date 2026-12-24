@@ -9,6 +9,8 @@ export type Message =
   | { type: 'trial:decide'; id: string; choice: 'keep' | 'cancel' }
   | { type: 'trial:mandateRevoked'; id: string }
   | { type: 'trial:remindLater'; id: string }
+  | { type: 'trials:import'; trials: unknown }
+  | { type: 'data:deleteAll' }
   | { type: 'page:check' };
 
 export type AddResult = { trial: Trial; duplicate: boolean };

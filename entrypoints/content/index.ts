@@ -28,6 +28,9 @@ export default defineContentScript({
         best = d;
         if (d.level !== 'low') void send({ type: 'detection', detection: d }).catch(() => {});
         onDetection(d, explicit);
+      } else if (explicit) {
+        // The user asked: show the banner again even if they dismissed it.
+        onDetection(best, true);
       }
       return best;
     };

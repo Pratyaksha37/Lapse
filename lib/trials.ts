@@ -1,6 +1,6 @@
 // Pure trial logic: validation, creation, deduplication, sorting.
 import type { Detection, Trial, TrialInput } from './types';
-import { isISODate } from './parse/dates';
+import { daysUntil, isISODate } from './parse/dates';
 import { findService, guessCancelUrl } from './services';
 
 export function newId(): string {
@@ -75,4 +75,29 @@ export function sortTrials(trials: Trial[]): Trial[] {
     if (da !== db) return da - db;
     return a.renewalDate.localeCompare(b.renewalDate) || a.serviceName.localeCompare(b.serviceName);
   });
+}
+
+export interface RenewalLabel {
+  text: string;
+  tone: 'urgent' | 'soon' | 'later' | 'past';
+  days: number;
+}
+
+/** "Renews today / tomorrow / in 12 days", with a tone for the days-left pill. */
+export function renewalLabel(renewalDate: string, now: Date = new Date()): RenewalLabel {
+  const days = daysUntil(renewalDate, now);
+  if (days < 0) return { text: 'Renewed', tone: 'past', days };
+  if (days === 0) return { text: 'Today', tone: 'urgent', days };
+  if (days === 1) return { text: 'Tomorrow', tone: 'urgent', days };
+  return { text: `${days} days left`, tone: days <= 3 ? 'urgent' : days <= 7 ? 'soon' : 'later', days };
+}
+
+/** Validates an exported JSON file before importing it. Returns the trials it can use. */
+export function parseImport(data: unknown): Trial[] {
+  const list = Array.isArray(data) ? data : (data as { trials?: unknown })?.trials;
+  if (!Array.isArray(list)) throw new Error('This file is not a Lapse export.');
+  return list.filter(
+    (t): t is Trial =>
+      !!t && typeof t === 'object' && typeof t.serviceName === 'string' && t.serviceName.trim() !== '' && isISODate(t.renewalDate),
+  ).map((t) => ({ ...t, id: typeof t.id === 'string' ? t.id : newId(), reminders: t.reminders ?? {} }));
 }

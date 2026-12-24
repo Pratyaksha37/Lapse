@@ -6,6 +6,18 @@ import { createTrial, isSameTrial } from './trials';
 const TRIALS = 'trials';
 const SETTINGS = 'settings';
 
+let queue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Runs read-modify-write operations on the trial list one at a time, so an
+ * alarm updating reminders cannot overwrite a trial added at the same moment.
+ */
+function locked<T>(fn: () => Promise<T>): Promise<T> {
+  const run = queue.then(fn, fn);
+  queue = run.catch(() => {});
+  return run;
+}
+
 export async function getTrials(): Promise<Trial[]> {
   const res = await browser.storage.local.get(TRIALS);
   return (res[TRIALS] as Trial[] | undefined) ?? [];
@@ -20,16 +32,19 @@ export async function getTrial(id: string): Promise<Trial | undefined> {
 }
 
 /** Adds a trial unless the same service and renewal date is already tracked. */
-export async function addTrial(input: TrialInput, now = new Date()): Promise<{ trial: Trial; duplicate: boolean }> {
+export function addTrial(input: TrialInput, now = new Date()): Promise<{ trial: Trial; duplicate: boolean }> {
+  return locked(async () => {
   const trials = await getTrials();
   const existing = trials.find((t) => isSameTrial(t, input));
   if (existing) return { trial: existing, duplicate: true };
   const trial = createTrial(input, now);
   await setTrials([...trials, trial]);
   return { trial, duplicate: false };
+  });
 }
 
-export async function updateTrial(id: string, patch: Partial<Trial>, now = new Date()): Promise<Trial | undefined> {
+export function updateTrial(id: string, patch: Partial<Trial>, now = new Date()): Promise<Trial | undefined> {
+  return locked(async () => {
   const trials = await getTrials();
   const i = trials.findIndex((t) => t.id === id);
   if (i < 0) return undefined;
@@ -37,10 +52,11 @@ export async function updateTrial(id: string, patch: Partial<Trial>, now = new D
   trials[i] = next;
   await setTrials(trials);
   return next;
+  });
 }
 
-export async function deleteTrial(id: string): Promise<void> {
-  await setTrials((await getTrials()).filter((t) => t.id !== id));
+export function deleteTrial(id: string): Promise<void> {
+  return locked(async () => setTrials((await getTrials()).filter((t) => t.id !== id)));
 }
 
 export async function getSettings(): Promise<Settings> {
@@ -52,4 +68,31 @@ export async function setSettings(patch: Partial<Settings>): Promise<Settings> {
   const next = { ...(await getSettings()), ...patch };
   await browser.storage.local.set({ [SETTINGS]: next });
   return next;
+}
+
+/** Merges imported trials, skipping ones already tracked (same service and date). */
+export function importTrials(incoming: Trial[]): Promise<{ added: number; skipped: number }> {
+  return locked(async () => {
+  const trials = await getTrials();
+  let added = 0;
+  for (const t of incoming) {
+    if (trials.some((x) => x.id === t.id || isSameTrial(x, t))) continue;
+    trials.push(t);
+    added++;
+  }
+  await setTrials(trials);
+  return { added, skipped: incoming.length - added };
+  });
+}
+
+/** Everything Lapse stores, for "Export my data". */
+export async function exportData(): Promise<{ app: 'lapse'; version: 1; exportedAt: string; trials: Trial[]; settings: Settings }> {
+  return { app: 'lapse', version: 1, exportedAt: new Date().toISOString(), trials: await getTrials(), settings: await getSettings() };
+}
+
+export function deleteAll(): Promise<void> {
+  return locked(async () => {
+    await browser.storage.local.clear();
+    await browser.storage.session.clear();
+  });
 }

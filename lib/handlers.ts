@@ -1,7 +1,7 @@
 // Service worker message handling, kept separate from the entrypoint for tests.
 import type { Message } from './messages';
-import { addTrial, deleteTrial, updateTrial } from './storage';
-import { validateInput } from './trials';
+import { addTrial, deleteAll, deleteTrial, getTrial, importTrials, updateTrial } from './storage';
+import { parseImport, validateInput } from './trials';
 
 export async function handleMessage(msg: Message, tabId?: number): Promise<unknown> {
   switch (msg.type) {
@@ -13,8 +13,20 @@ export async function handleMessage(msg: Message, tabId?: number): Promise<unkno
       if (Object.keys(errors).length) return { errors };
       return addTrial(msg.input);
     }
-    case 'trial:update':
-      return updateTrial(msg.id, msg.patch);
+    case 'trial:update': {
+      const current = await getTrial(msg.id);
+      if (!current) return undefined;
+      const errors = validateInput({ ...current, ...msg.patch });
+      if (Object.keys(errors).length) return { errors };
+      // A corrected renewal date restarts the decision prompts for the new date.
+      const restart = msg.patch.renewalDate && msg.patch.renewalDate !== current.renewalDate;
+      return updateTrial(msg.id, restart ? { ...msg.patch, reminders: {}, decision: undefined } : msg.patch);
+    }
+    case 'trials:import':
+      return importTrials(parseImport(msg.trials));
+    case 'data:deleteAll':
+      await deleteAll();
+      return true;
     case 'trial:delete':
       await deleteTrial(msg.id);
       return true;
