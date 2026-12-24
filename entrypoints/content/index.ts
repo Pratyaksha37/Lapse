@@ -2,6 +2,7 @@ import { detect } from '@/lib/detect';
 import { CONTENT_MATCHES } from '@/lib/detect/adapters';
 import type { Detection } from '@/lib/types';
 import { send } from '@/lib/messages';
+import { mountBanner } from './Banner';
 
 const RANK = { low: 0, medium: 1, high: 2 } as const;
 /** Checkout pages render late (SPAs, iframes); keep watching for this long. */
@@ -49,5 +50,16 @@ export default defineContentScript({
   },
 });
 
-/** Hook for the checkout banner. */
-function onDetection(_d: Detection, _explicit: boolean): void {}
+let dismissed = false;
+
+/** Shows the checkout banner for medium and high confidence; low shows nothing. */
+function onDetection(d: Detection, explicit: boolean): void {
+  if (d.level === 'low' || (dismissed && !explicit)) return;
+  const host = mountBanner(document, d);
+  new MutationObserver((_, obs) => {
+    if (!host.isConnected) {
+      dismissed = true;
+      obs.disconnect();
+    }
+  }).observe(document.documentElement, { childList: true });
+}
