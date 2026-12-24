@@ -1,6 +1,7 @@
 import { test as base, chromium, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Trial } from '../../lib/types';
 
 const ROOT = process.cwd();
 const EXTENSION = join(ROOT, '.output', 'chrome-mv3');
@@ -49,4 +50,10 @@ export async function serviceWorker(context: BrowserContext) {
 
 export function banner(page: Page) {
   return page.locator('lapse-banner .wrap');
+}
+
+/** Trials saved in the extension's chrome.storage.local. */
+export async function storedTrials(context: BrowserContext): Promise<Trial[]> {
+  const sw = await serviceWorker(context);
+  return sw.evaluate(async () => ((await chrome.storage.local.get('trials')).trials as Trial[] | undefined) ?? []);
 }

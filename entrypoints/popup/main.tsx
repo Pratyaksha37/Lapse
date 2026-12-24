@@ -1,8 +1,6 @@
 import { render } from 'preact';
 import '@/assets/tailwind.css';
+import '@/components/lapse.css';
+import { App } from './App';
 
-function Popup() {
-  return <main class="w-80 p-4 text-sm">Lapse</main>;
-}
-
-render(<Popup />, document.getElementById('app')!);
+render(<App />, document.getElementById('app')!);
