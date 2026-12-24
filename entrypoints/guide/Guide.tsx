@@ -4,6 +4,7 @@ import { getTrial } from '@/lib/storage';
 import { send } from '@/lib/messages';
 import { daysUntil, formatDate } from '@/lib/parse/dates';
 import { priceText } from '@/lib/explain';
+import { CancelGuide } from './CancelGuide';
 
 export function useTrial(id: string): Trial | null | undefined {
   const [trial, setTrial] = useState<Trial | null | undefined>(undefined);
@@ -52,7 +53,7 @@ export function Guide({ id, action }: { id: string; action?: string }) {
         <section role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
           Kept. It renews on purpose on {formatDate(trial.renewalDate)}
           {price ? ` for ${price}` : ''}.
-          <button class="btn ghost ml-3" onClick={() => setView('cancel')}>
+          <button class="btn ghost ml-3" onClick={cancel}>
             Changed your mind?
           </button>
         </section>
@@ -69,16 +70,7 @@ export function Guide({ id, action }: { id: string; action?: string }) {
           </div>
         </section>
       ) : (
-        <section class="rounded-lg border border-slate-200 bg-white p-5" aria-label="Cancel">
-          <h2 class="mb-3 text-lg font-semibold">Cancel {trial.serviceName}</h2>
-          {trial.cancelUrl ? (
-            <a class="btn primary" href={trial.cancelUrl} target="_blank" rel="noopener noreferrer">
-              Open the cancel page
-            </a>
-          ) : (
-            <p class="text-slate-600">Open your {trial.serviceName} account settings and cancel the subscription.</p>
-          )}
-        </section>
+        <CancelGuide trial={trial} />
       )}
     </main>
   );
