@@ -7,7 +7,7 @@
 // computed in local time, so time-zone and daylight-saving changes are handled
 // by the platform's Date, and alarms are stored as UTC epoch milliseconds.
 import type { Trial } from './types';
-import { daysUntil, formatDate, fromISODate } from './parse/dates';
+import { daysUntil, formatDate, fromISODate, toISODate } from './parse/dates';
 import { priceText } from './explain';
 
 export const PROMPT_HOUR = 19;
@@ -105,4 +105,22 @@ export function promptText(t: Trial, now: Date, missed = false): { title: string
   const message = t.price ? `Keep it for ${priceText(t.price, t.frequency)}?` : 'Keep it, or cancel before it renews?';
   const when = renewsIn(daysUntil(t.renewalDate, now));
   return { title, message, context: missed ? `Missed reminder · ${when.toLowerCase()}` : when };
+}
+
+export interface EarlyCancelWarning {
+  /** Days of free use left that cancelling now would throw away. */
+  freeDaysLeft: number;
+  /** When Lapse will ask instead (YYYY-MM-DD). */
+  remindOn: string;
+}
+
+/**
+ * When cancelling ends the free period immediately, cancelling before the
+ * decision window throws away free time. Inside the window, cancelling is fine.
+ */
+export function earlyCancelWarning(t: Pick<Trial, 'cancelEndsFreePeriod' | 'renewalDate'>, now: Date): EarlyCancelWarning | undefined {
+  if (!t.cancelEndsFreePeriod) return undefined;
+  const days = daysUntil(t.renewalDate, now);
+  if (days <= FIRST_DAYS_BEFORE) return undefined;
+  return { freeDaysLeft: days, remindOn: toISODate(promptTime(t.renewalDate, FIRST_DAYS_BEFORE)) };
 }

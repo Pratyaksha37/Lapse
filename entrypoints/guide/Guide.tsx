@@ -4,6 +4,7 @@ import { getTrial } from '@/lib/storage';
 import { send } from '@/lib/messages';
 import { daysUntil, formatDate } from '@/lib/parse/dates';
 import { priceText } from '@/lib/explain';
+import { earlyCancelWarning } from '@/lib/reminders';
 import { CancelGuide } from './CancelGuide';
 
 export function useTrial(id: string): Trial | null | undefined {
@@ -20,7 +21,18 @@ export function useTrial(id: string): Trial | null | undefined {
 
 export function Guide({ id, action }: { id: string; action?: string }) {
   const trial = useTrial(id);
-  const [view, setView] = useState<'decide' | 'cancel'>(action === 'cancel' ? 'cancel' : 'decide');
+  const [view, setView] = useState<'decide' | 'warn' | 'later' | 'cancel'>('decide');
+  const [started, setStarted] = useState(false);
+
+  // Arriving from the notification's "Cancel it": warn first if cancelling now
+  // would end the free period, otherwise record the decision.
+  useEffect(() => {
+    if (!trial || started) return;
+    setStarted(true);
+    if (action !== 'cancel' || trial.decision) return;
+    if (earlyCancelWarning(trial, new Date())) setView('warn');
+    else void send({ type: 'trial:decide', id, choice: 'cancel' }).then(() => setView('cancel'));
+  }, [trial]);
 
   if (trial === undefined) return null;
   if (trial === null) {
@@ -31,13 +43,19 @@ export function Guide({ id, action }: { id: string; action?: string }) {
     );
   }
 
-  const days = daysUntil(trial.renewalDate, new Date());
+  const now = new Date();
+  const days = daysUntil(trial.renewalDate, now);
   const price = trial.price ? priceText(trial.price, trial.frequency) : undefined;
+  const warning = earlyCancelWarning(trial, now);
   const keep = () => send({ type: 'trial:decide', id, choice: 'keep' });
-  const cancel = async () => {
+  const confirmCancel = async () => {
     await send({ type: 'trial:decide', id, choice: 'cancel' });
     setView('cancel');
   };
+  // If cancelling now would end the free period, say so first.
+  const cancel = () => (warning ? setView('warn') : confirmCancel());
+
+
 
   return (
     <main class="mx-auto max-w-xl p-8 text-[15px] text-slate-900 font-sans">
@@ -49,7 +67,31 @@ export function Guide({ id, action }: { id: string; action?: string }) {
         {price ? ` · ${price}` : ''}
       </p>
 
-      {trial.decision?.choice === 'keep' && view === 'decide' ? (
+      {view === 'warn' && warning ? (
+        <section class="rounded-lg border border-amber-300 bg-amber-50 p-5 text-amber-950" aria-label="Don't cancel yet">
+          <h2 class="mb-2 text-lg font-semibold">Don’t cancel yet</h2>
+          <p class="mb-2">
+            Cancelling {trial.serviceName} now ends your free period immediately. You would lose {warning.freeDaysLeft} days of
+            free use.
+          </p>
+          <p class="mb-4">
+            It renews on {formatDate(trial.renewalDate)}. Lapse will ask you on {formatDate(warning.remindOn)}, 3 days before, so
+            you can cancel then and keep the free time.
+          </p>
+          <div class="actions">
+            <button class="btn primary" onClick={() => setView('later')}>
+              Remind me then
+            </button>
+            <button class="btn ghost" onClick={confirmCancel}>
+              Cancel anyway
+            </button>
+          </div>
+        </section>
+      ) : view === 'later' && warning ? (
+        <section role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
+          OK. Lapse will ask you on {formatDate(warning.remindOn)}. Enjoy the free period until then.
+        </section>
+      ) : trial.decision?.choice === 'keep' && view === 'decide' ? (
         <section role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
           Kept. It renews on purpose on {formatDate(trial.renewalDate)}
           {price ? ` for ${price}` : ''}.

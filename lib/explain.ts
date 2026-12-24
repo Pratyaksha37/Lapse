@@ -65,6 +65,14 @@ export function explainTerms(t: ExtractedTerms, level: ConfidenceLevel): Explana
       }.`,
     });
   }
+  if (t.cancelEndsFreePeriod) {
+    warnings.push({
+      kind: 'cancelEndsFree',
+      text: `Cancelling during the free period ends it immediately. The best time to decide is just before it renews${
+        t.renewalDate ? ` on ${formatDate(t.renewalDate)}` : ''
+      }; Lapse will remind you 3 days before.`,
+    });
+  }
   if (t.nonRevocable) {
     warnings.push({
       kind: 'nonRevocable',
